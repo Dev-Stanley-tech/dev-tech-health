@@ -1,0 +1,56 @@
+from flask import Flask, render_template, request, redirect, url_for
+from flask_sqlalchemy import SQLAlchemy
+
+app = Flask(__name__)
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///health.db'
+app.config['SECRET_KEY'] = 'secret'
+db = SQLAlchemy(app)
+
+# User Models
+class Patient(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(100))
+    email = db.Column(db.String(100), unique=True)
+    medical_history = db.Column(db.Text)
+
+class Appointment(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    patient_name = db.Column(db.String(100))
+    doctor_name = db.Column(db.String(100))
+    date = db.Column(db.String(50))
+    time = db.Column(db.String(50))
+
+@app.route('/')
+def index():
+    return render_template('index.html')
+
+@app.route('/register', methods=['POST'])
+def register():
+    name = request.form['name']
+    email = request.form['email']
+    history = request.form['history']
+    patient = Patient(name=name, email=email, medical_history=history)
+    db.session.add(patient)
+    db.session.commit()
+    return redirect('/appointments')
+
+@app.route('/appointments')
+def appointments():
+    appointments = Appointment.query.all()
+    return render_template('appointments.html', appointments=appointments)
+
+@app.route('/book', methods=['POST'])
+def book():
+    patient_name = request.form['patient']
+    doctor_name = request.form['doctor']
+    date = request.form['date']
+    time = request.form['time']
+    appointment = Appointment(patient_name=patient_name, doctor_name=doctor_name, date=date, time=time)
+    db.session.add(appointment)
+    db.session.commit()
+    return redirect('/appointments')
+
+if __name__ == '__main__':
+    with app.app_context():
+        db.create_all()
+    app.run(debug=True)
